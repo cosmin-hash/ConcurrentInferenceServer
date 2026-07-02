@@ -15,6 +15,22 @@ A multithreaded C++20 inference-serving layer over [llama.cpp](https://github.co
 
 The point is the systems engineering, not the model. No tensor math is reimplemented.
 
+## Why this exists
+
+llama.cpp already ships a production server (`llama-server`) that is
+OpenAI-compatible, supports parallel decoding, and is maintained by a large
+community. **Nobody should run this instead of `llama-server` for real work** —
+theirs is battle-tested and full-featured, and this one deliberately isn't.
+
+This is a from-scratch implementation built to *understand and demonstrate* the
+serving layer itself: request scheduling, backpressure, worker/context
+lifecycle, concurrency scaling, and (on the roadmap) in-flight batching. The
+value is in being able to build and reason about these internals — the same ones
+that sit inside any production inference server — not in replacing a tool that
+already does the job well. Where measurements or design choices here line up with
+how `llama-server` behaves, that's the point: the goal is to understand *why* a
+real server is built the way it is.
+
 ## Benchmarks
 
 **Model:** Qwen2.5-1.5B-Instruct (1.54 B params), three quant levels from the same
