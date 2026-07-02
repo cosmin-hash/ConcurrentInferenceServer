@@ -1,4 +1,9 @@
 # ConcurrentInferenceServer
+![build](https://github.com/cosmin-hash/ConcurrentInferenceServer/actions/workflows/build.yml/badge.svg)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
+![CMake](https://img.shields.io/badge/build-CMake-informational)
+![CUDA](https://img.shields.io/badge/CUDA-optional-76b900)
+![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 
 A multithreaded C++20 inference-serving layer over [llama.cpp](https://github.com/ggml-org/llama.cpp): a bounded, thread-safe request queue with backpressure, a worker pool of independent decoding contexts, live token streaming, and per-request inference instrumentation (TTFT, inter-token latency, throughput).
 
@@ -181,6 +186,34 @@ wall-clock time; TTFT/ITL are reported per request and summarized as p50/p95.
   `shutdown()` joins them. No detached threads.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the full picture.
+
+## Development approach
+
+This project was built with AI assistance (Claude), with me acting as the
+engineer directing the work: setting the architecture, making the design
+decisions, and validating correctness at each step. I'm noting this openly
+because in 2026 the relevant question isn't whether AI generated code — it's
+whether the engineer can specify, evaluate, and own it.
+
+What I brought to this specifically:
+
+- **Architecture and design decisions** — the one-model / many-contexts model,
+  the bounded-queue backpressure policy, the choice to build the serving layer
+  over llama.cpp rather than reimplement a tensor engine, and where the
+  concurrency boundaries sit.
+- **Correctness and debugging** — diagnosing the mixed CPU/CUDA build failures
+  (MSVC flags leaking onto the nvcc command line; the pinned-tag API mismatch),
+  and reconciling the code against the llama.cpp C API.
+- **Benchmark design and interpretation** — defining what to measure (TTFT,
+  ITL, throughput under concurrency), running it on real hardware, and drawing
+  the CPU-vs-GPU scaling conclusion that motivates the batching roadmap.
+- **Domain judgment** — 25+ years in performance-critical, real-time,
+  multithreaded C++ (surgical robotics, high-end film/video, algorithmic
+  trading) is what let me specify this correctly and know when the output was
+  right.
+
+The compute kernel is llama.cpp; the serving layer, the systems design, and the
+engineering judgment are mine.
 
 ## Roadmap
 
