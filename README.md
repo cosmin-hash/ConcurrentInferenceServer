@@ -37,13 +37,18 @@ constant at 8 (workers × threads = 8) so the rows are apples-to-apples.
 _(Model RAM is the reported weight buffer; add ~0.4 GB per worker for KV cache +
 compute buffers at `--n-ctx 4096`. Bold = best aggregate throughput per quant.)_
 
-### GPU (CUDA, RTX 2060 SUPER, `--gpu-layers 99`) — _pending CUDA build_
+### GPU (CUDA 13, RTX 2060 SUPER 8 GB, `--gpu-layers 99`, single device)
 
-| Quant  | Workers | Aggregate tok/s | TTFT p50   | TTFT p95   | ITL mean    |
-|--------|---------|-----------------|------------|------------|-------------|
-| Q4_K_M | 1       | _pending_       | _pending_  | _pending_  | _pending_   |
-| Q4_K_M | 2       | _pending_       | _pending_  | _pending_  | _pending_   |
-| Q4_K_M | 4       | _pending_       | _pending_  | _pending_  | _pending_   |
+| Quant  | Workers | Aggregate tok/s | TTFT p50 | TTFT p95 | ITL mean    |
+|--------|---------|-----------------|----------|----------|-------------|
+| Q4_K_M | 1       | 96.9            | 19.6 ms  | 44.0 ms  | 10.2 ms/tok |
+| Q4_K_M | 2       | **131.0**       | 32.6 ms  | 109.8 ms | 15.0 ms/tok |
+| Q4_K_M | 4       | 133.4           | 51.8 ms  | 185.0 ms | 29.4 ms/tok |
+
+_(All layers offloaded to the RTX 2060 SUPER. The box's second GPU — a Pascal
+Quadro P620 — is excluded via `CUDA_VISIBLE_DEVICES=0`, since the CUDA build
+targets sm_75 only. Q8_0/F16 GPU rows are omitted: at 1.5B every quant fits in
+8 GB VRAM and decode is compute-bound, so the concurrency story is identical.)_
 
 **Interpretation (CPU).** *Quantization* dominates throughput: Q4_K_M sustains
 ~2.8× the tokens/sec of F16 (26.8 vs 9.4 peak) at under a third of the memory
@@ -61,22 +66,64 @@ on fewer threads and contends for the bus. The lesson: on a fixed CPU budget,
 concurrency buys throughput *stability* and better core utilization, not
 scaling, and it trades latency to get it.
 
-**Interpretation (GPU).** _Pending the CUDA build/sweep — see below._
+**Interpretation (GPU).** Offloading to the 2060 SUPER lifts single-worker
+throughput from ~21 tok/s (CPU) to ~97 tok/s and drops ITL from 46 to 10
+ms/token — a 3–4× win, since the GPU's memory bandwidth dwarfs the CPU's. The
+concurrency behavior is the real lesson: 1→2 workers adds ~35% (96.9→131.0
+tok/s) because a single 1.5B decode stream doesn't saturate the device and two
+streams overlap to fill it — but 2→4 workers is essentially flat (131→133 tok/s)
+while latency keeps climbing (ITL 10→15→29 ms/token, TTFT p95 44→185 ms). That
+plateau is the point: every worker context shares the *same* GPU, so once the
+device is the bottleneck, adding parallel contexts buys no throughput and only
+piles on latency and VRAM. Scaling past it requires decoding multiple sequences
+in a single GPU step — **continuous / in-flight batching**, the next roadmap
+item — not N independent contexts contending for one device. (This contrasts
+with the CPU, where each worker can be handed its own physical cores.)
 
 ## Build (Windows / MSVC)
 
-Requires CMake 3.21+, a C++20 MSVC toolchain, and Git.
+Requires CMake 3.21+, a C++20 MSVC toolchain, and Git. The first configure clones
+and builds the pinned llama.cpp tag (a few minutes); the `llama`/`ggml` (and, for
+the CUDA build, `ggml-cuda`) DLLs are copied next to the executable automatically.
+
+There are two build variants. They live in **separate build directories**
+(`build/` and `build-cuda/`) so they can coexist — build either or both.
+
+### CPU-only (default, portable)
+
+Works on any machine — no GPU or CUDA Toolkit required. Uses the ggml CPU backend
+(AVX2 on this i7-9700F).
 
 ```powershell
-# 1. Pin a llama.cpp release tag in CMakeLists.txt (GIT_TAG), then:
 cmake -B build
 cmake --build build --config Release --parallel
 ```
 
-The first configure clones and builds llama.cpp (a few minutes). The resulting
-`llama`/`ggml` DLLs are copied next to the executable automatically.
+Linux/macOS build identically. This is the recommended default.
 
-Linux/macOS build identically (`cmake -B build && cmake --build build`).
+### CUDA (optional, GPU-accelerated)
+
+Requires the **NVIDIA CUDA Toolkit** (`nvcc`) and a driver new enough for that
+toolkit's runtime (CUDA 13.x needs an **r580+** driver). `-DGGML_CUDA=ON` switches
+ggml's compute backend from CPU to CUDA.
+
+```powershell
+cmake -B build-cuda -DGGML_CUDA=ON
+cmake --build build-cuda --config Release --parallel
+```
+
+Run with `--gpu-layers 99` to offload all layers to the GPU. On this box the
+8 GB RTX 2060 SUPER comfortably fits 1–3B models at any quant (Q4/Q8/F16).
+
+- **Target architecture.** Configure with `-DCMAKE_CUDA_ARCHITECTURES=75` for the
+  Turing (sm_75) 2060 SUPER. The default (`native`) auto-detects *all* installed
+  GPUs, which fails here because CUDA 13 dropped Pascal (the box's Quadro P620 is
+  sm_61).
+- **Multi-GPU boxes.** The build targets one architecture; select the matching
+  device at runtime with `CUDA_VISIBLE_DEVICES=0` (the 2060 SUPER) so llama.cpp
+  doesn't try to also use the P620.
+
+Linux builds identically. macOS uses Metal (on by default) instead of CUDA.
 
 ## Get a model
 

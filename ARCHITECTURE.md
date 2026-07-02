@@ -29,6 +29,38 @@
                              (compute kernel only)
 ```
 
+## Build variants
+
+llama.cpp is pulled in via CMake `FetchContent` (pinned by `GIT_TAG`) and provides
+the entire compute backend — the box at the bottom of the diagram. It builds in
+one of two forms, selected at configure time:
+
+- **CPU (default):** ggml's CPU backend (AVX2 on this hardware).
+- **CUDA (`-DGGML_CUDA=ON`):** ggml's CUDA backend, offloading tensor math to the
+  GPU. This flag flips *only* the compute kernel; nothing else in the tree changes.
+
+Crucially, **everything above that box is backend-agnostic and byte-for-byte
+identical across both builds** — the bounded queue, the worker pool, one
+`llama_context` per worker, cooperative shutdown, and the metrics. The serving
+layer neither knows nor cares whether a decode step runs on CPU or GPU; it only
+sees `llama_decode`. The two builds live in separate directories (`build/`,
+`build-cuda/`) and can coexist.
+
+This separation is what makes the benchmark comparison meaningful — the *only*
+variable between the CPU and GPU numbers is the kernel. And the results expose a
+scaling asymmetry that lives entirely in the backend, not the serving layer:
+
+- **CPU:** worker contexts can be handed *disjoint physical cores*, so concurrency
+  raises aggregate throughput (modestly, until the memory bus saturates) and the
+  serving layer's job is to keep all cores fed.
+- **GPU:** all worker contexts share *one device*. Parallel contexts overlap only
+  until the GPU is saturated (here, by ~2 workers), after which more workers add
+  no throughput and only latency + VRAM. Breaking that ceiling requires decoding
+  multiple sequences in a single GPU step — **continuous / in-flight batching** —
+  rather than N independent contexts. That is the motivation for the batching work
+  on the roadmap, and it is a change to how the backend is driven, not to the
+  queue/worker-pool design.
+
 ## Threading model
 
 - **Producer(s):** whoever calls `submit()` / `try_submit()`. Thread-safe.
