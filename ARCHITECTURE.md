@@ -8,15 +8,15 @@
                                                    │
                                                    ▼
                                        ┌────────────────────────┐
-                                       │   BoundedQueue<Job>     │  capacity N
-                                       │  (mutex + 2 cond vars)  │  backpressure
+                                       │   BoundedQueue<Job>    │  capacity N
+                                       │  (mutex + 2 cond vars) │  backpressure
                                        └────────────────────────┘
                                           │        │        │
                              pop()        │        │        │
                           ┌───────────────┘        │        └───────────────┐
                           ▼                        ▼                        ▼
                     ┌───────────┐            ┌───────────┐            ┌───────────┐
-                    │ worker 0  │            │ worker 1  │    ...      │ worker M  │
+                    │ worker 0  │            │ worker 1  │    ...     │ worker M  │
                     │ own ctx   │            │ own ctx   │            │ own ctx   │
                     └───────────┘            └───────────┘            └───────────┘
                           │                        │                        │
