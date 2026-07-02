@@ -4,6 +4,7 @@
 ![CMake](https://img.shields.io/badge/build-CMake-informational)
 ![CUDA](https://img.shields.io/badge/CUDA-optional-76b900)
 ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 A multithreaded C++20 inference-serving layer over [llama.cpp](https://github.com/ggml-org/llama.cpp): a bounded, thread-safe request queue with backpressure, a worker pool of independent decoding contexts, live token streaming, and per-request inference instrumentation (TTFT, inter-token latency, throughput).
 
@@ -226,3 +227,7 @@ engineering judgment are mine.
 
 TTFT (time to first token), ITL (inter-token latency), continuous batching,
 KV-cache, quantization (GGUF: Q4_K_M / Q8_0 / F16).
+
+## License
+
+This project's source code is released under the [MIT License](LICENSE).
