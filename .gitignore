@@ -1,0 +1,14 @@
+# build output
+/build/
+/build-cuda/
+/out/
+.vs/
+.vscode/
+*.user
+.claude/
+
+# models & weights (never commit these)
+/models/
+*.gguf
+*.bin
+*.safetensors
