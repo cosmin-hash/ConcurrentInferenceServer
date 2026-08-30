@@ -2,6 +2,9 @@
 
 #include <stdexcept>
 #include <vector>
+#include <cstdint>   // uint32_t
+#include <functional>   // std::function
+#include <string>   // std::string
 
 // ============================================================================
 // This is the ONLY translation unit that talks to llama.cpp.

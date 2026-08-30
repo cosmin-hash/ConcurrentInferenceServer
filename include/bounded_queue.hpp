@@ -4,6 +4,7 @@
 #include <deque>
 #include <mutex>
 #include <optional>
+#include <utility>   // std::move
 
 // A fixed-capacity, thread-safe queue with an explicit backpressure policy.
 // Structurally the same pattern as the bounded FrameQueue in QtOpenGLQuadPlayers:

@@ -1,6 +1,9 @@
 #include "server.hpp"
 
 #include <utility>
+#include <functional>   // std::function
+#include <optional>   // std::optional
+#include <string>   // std::string
 
 namespace server {
 
