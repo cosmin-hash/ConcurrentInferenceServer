@@ -24,20 +24,15 @@ struct Result {
 // its own decoding Context. Requests flow through a bounded queue (backpressure).
 class InferenceServer {
 public:
-    InferenceServer(inference::Model& model,
-                    int n_workers,
-                    std::size_t queue_capacity,
-                    inference::ContextParams cparams,
-                    inference::GenParams gparams);
+    InferenceServer(inference::Model& model, int n_workers, std::size_t queue_capacity,
+                    inference::ContextParams cparams, inference::GenParams gparams);
     ~InferenceServer();
 
     // Blocking submit: waits for a free queue slot. Returns a future result.
-    std::future<Result> submit(std::string prompt,
-                               std::function<void(const std::string&)> on_token = {});
+    std::future<Result> submit(std::string prompt, std::function<void(const std::string&)> on_token = {});
 
     // Backpressure submit: returns false immediately if the queue is full.
-    bool try_submit(std::string prompt,
-                    std::future<Result>& out_future,
+    bool try_submit(std::string prompt, std::future<Result>& out_future,
                     std::function<void(const std::string&)> on_token = {});
 
     void shutdown();
@@ -64,4 +59,4 @@ private:
     std::atomic<bool> shutdown_{false};
 };
 
-}  // namespace server
+}   // namespace server

@@ -15,7 +15,7 @@ void backend_free();
 
 struct GenParams {
     int n_predict = 128;
-    bool greedy = true;      // greedy is deterministic -> stable benchmarks
+    bool greedy = true;   // greedy is deterministic -> stable benchmarks
     float temp = 0.8f;
     float top_p = 0.95f;
     int top_k = 40;
@@ -24,7 +24,7 @@ struct GenParams {
 
 struct ContextParams {
     int n_ctx = 4096;
-    int n_threads = 4;  // llama compute threads per context
+    int n_threads = 4;   // llama compute threads per context
 };
 
 // Loads a model once. The model is read-only after load and is shared across
@@ -36,7 +36,7 @@ public:
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
 
-    void* handle() const { return model_; }  // llama_model*
+    void* handle() const { return model_; }   // llama_model*
     void* vocab() const { return vocab_; }    // const llama_vocab*
 
 private:
@@ -55,16 +55,15 @@ public:
     // Runs a full generation for `prompt`. `on_token` (if set) is invoked for
     // each detokenized piece as it is produced. Fills the token counts and the
     // first_token_time/end_time fields of `m` (the caller sets enqueue/start).
-    std::string generate(const std::string& prompt,
-                         const std::function<void(const std::string&)>& on_token,
+    std::string generate(const std::string& prompt, const std::function<void(const std::string&)>& on_token,
                          metrics::RequestMetrics& m);
 
 private:
     const Model& model_;
     ContextParams cparams_;
     GenParams gparams_;
-    void* ctx_ = nullptr;   // llama_context*
-    void* smpl_ = nullptr;  // llama_sampler*
+    void* ctx_ = nullptr;    // llama_context*
+    void* smpl_ = nullptr;   // llama_sampler*
 };
 
-}  // namespace inference
+}   // namespace inference

@@ -2,9 +2,9 @@
 
 #include <stdexcept>
 #include <vector>
-#include <cstdint>   // uint32_t
+#include <cstdint>      // uint32_t
 #include <functional>   // std::function
-#include <string>   // std::string
+#include <string>       // std::string
 
 // ============================================================================
 // This is the ONLY translation unit that talks to llama.cpp.
@@ -42,8 +42,7 @@ Model::~Model() {
 }
 
 // -------------------------------------------------------------- Context -----
-Context::Context(const Model& model, const ContextParams& cparams,
-                 const GenParams& gparams)
+Context::Context(const Model& model, const ContextParams& cparams, const GenParams& gparams)
     : model_(model), cparams_(cparams), gparams_(gparams) {
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = static_cast<uint32_t>(cparams.n_ctx);
@@ -51,8 +50,7 @@ Context::Context(const Model& model, const ContextParams& cparams,
     cp.n_threads_batch = cparams.n_threads;
 
     // [API-DRIFT] older name: llama_new_context_with_model
-    llama_context* ctx =
-        llama_init_from_model(static_cast<llama_model*>(model_.handle()), cp);
+    llama_context* ctx = llama_init_from_model(static_cast<llama_model*>(model_.handle()), cp);
     if (!ctx) throw std::runtime_error("failed to create llama context");
     ctx_ = ctx;
 
@@ -84,13 +82,12 @@ std::string Context::generate(const std::string& prompt,
     // --- tokenize the prompt (two-pass: query length, then fill) ---
     int n_est = static_cast<int>(prompt.size()) + 16;
     std::vector<llama_token> tokens(n_est);
-    int n_tok = llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()),
-                               tokens.data(), n_est,
+    int n_tok = llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()), tokens.data(), n_est,
                                /*add_special*/ true, /*parse_special*/ true);
     if (n_tok < 0) {
         tokens.resize(-n_tok);
-        n_tok = llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()),
-                               tokens.data(), static_cast<int>(tokens.size()), true, true);
+        n_tok = llama_tokenize(vocab, prompt.c_str(), static_cast<int>(prompt.size()), tokens.data(),
+                               static_cast<int>(tokens.size()), true, true);
     }
     if (n_tok <= 0) throw std::runtime_error("tokenization produced no tokens");
     tokens.resize(n_tok);
@@ -127,13 +124,12 @@ std::string Context::generate(const std::string& prompt,
 
         // Feed the new token back in to advance the context for the next step.
         llama_batch b = llama_batch_get_one(&id, 1);
-        if (llama_decode(ctx, b) != 0)
-            throw std::runtime_error("llama_decode failed during generation");
+        if (llama_decode(ctx, b) != 0) throw std::runtime_error("llama_decode failed during generation");
     }
 
     m.end_time = metrics::Clock::now();
-    if (first) m.first_token_time = m.end_time;  // produced nothing
+    if (first) m.first_token_time = m.end_time;   // produced nothing
     return out;
 }
 
-}  // namespace inference
+}   // namespace inference

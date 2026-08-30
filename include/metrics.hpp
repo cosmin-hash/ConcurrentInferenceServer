@@ -17,10 +17,10 @@ inline double ms_between(TimePoint a, TimePoint b) {
 // Per-request timing. enqueue_time/start_time are set by the server;
 // first_token_time/end_time and the token counts are set during generation.
 struct RequestMetrics {
-    TimePoint enqueue_time{};      // when the caller submitted
-    TimePoint start_time{};        // when a worker picked it up
-    TimePoint first_token_time{};  // when the first token was produced
-    TimePoint end_time{};          // when generation finished
+    TimePoint enqueue_time{};       // when the caller submitted
+    TimePoint start_time{};         // when a worker picked it up
+    TimePoint first_token_time{};   // when the first token was produced
+    TimePoint end_time{};           // when generation finished
     std::size_t prompt_tokens = 0;
     std::size_t gen_tokens = 0;
 
@@ -55,7 +55,7 @@ struct AggregateStats {
     std::size_t n_requests = 0;
     std::size_t total_gen_tokens = 0;
     double wall_ms = 0.0;
-    double aggregate_tps = 0.0;  // total generated tokens / wall-clock time
+    double aggregate_tps = 0.0;   // total generated tokens / wall-clock time
     double ttft_p50 = 0.0;
     double ttft_p95 = 0.0;
     double itl_mean = 0.0;
@@ -82,8 +82,7 @@ struct AggregateStats {
         s.queue_wait_p50 = percentile(qwait, 50);
         s.itl_mean = m.empty() ? 0.0 : itl_sum / static_cast<double>(m.size());
         double wall_s = wall_ms / 1000.0;
-        s.aggregate_tps =
-            wall_s > 0.0 ? static_cast<double>(s.total_gen_tokens) / wall_s : 0.0;
+        s.aggregate_tps = wall_s > 0.0 ? static_cast<double>(s.total_gen_tokens) / wall_s : 0.0;
         return s;
     }
 
@@ -98,4 +97,4 @@ struct AggregateStats {
     }
 };
 
-}  // namespace metrics
+}   // namespace metrics

@@ -24,23 +24,22 @@ struct Args {
 };
 
 void print_usage(const char* prog) {
-    std::printf(
-        "Usage: %s --model <path.gguf> [options]\n"
-        "  --model PATH        GGUF model file (required)\n"
-        "  --prompt STR        prompt text\n"
-        "  --n-predict N       max tokens to generate (default 128)\n"
-        "  --workers N         worker threads / contexts (default 1)\n"
-        "  --requests N        concurrent requests to fire (default 1)\n"
-        "  --queue-capacity N  bounded queue capacity (default 64)\n"
-        "  --n-ctx N           context size per worker (default 4096)\n"
-        "  --threads N         llama threads per context (default 4)\n"
-        "  --gpu-layers N      layers offloaded to GPU (default 0 = CPU)\n"
-        "  --sampling MODE     'greedy' (default) or 'dist'\n"
-        "  --help\n"
-        "\n"
-        "  requests<=1 : single request, tokens streamed live (Milestone 1)\n"
-        "  requests>1  : N concurrent requests, aggregate stats (Milestone 2)\n",
-        prog);
+    std::printf("Usage: %s --model <path.gguf> [options]\n"
+                "  --model PATH        GGUF model file (required)\n"
+                "  --prompt STR        prompt text\n"
+                "  --n-predict N       max tokens to generate (default 128)\n"
+                "  --workers N         worker threads / contexts (default 1)\n"
+                "  --requests N        concurrent requests to fire (default 1)\n"
+                "  --queue-capacity N  bounded queue capacity (default 64)\n"
+                "  --n-ctx N           context size per worker (default 4096)\n"
+                "  --threads N         llama threads per context (default 4)\n"
+                "  --gpu-layers N      layers offloaded to GPU (default 0 = CPU)\n"
+                "  --sampling MODE     'greedy' (default) or 'dist'\n"
+                "  --help\n"
+                "\n"
+                "  requests<=1 : single request, tokens streamed live (Milestone 1)\n"
+                "  requests>1  : N concurrent requests, aggregate stats (Milestone 2)\n",
+                prog);
 }
 
 bool parse_args(int argc, char** argv, Args& a) {
@@ -64,8 +63,13 @@ bool parse_args(int argc, char** argv, Args& a) {
         else if (k == "--threads") a.n_threads = std::atoi(next("--threads"));
         else if (k == "--gpu-layers") a.n_gpu_layers = std::atoi(next("--gpu-layers"));
         else if (k == "--sampling") a.greedy = (std::string(next("--sampling")) == "greedy");
-        else if (k == "--help") { print_usage(argv[0]); std::exit(0); }
-        else { std::fprintf(stderr, "unknown arg: %s\n", k.c_str()); return false; }
+        else if (k == "--help") {
+            print_usage(argv[0]);
+            std::exit(0);
+        } else {
+            std::fprintf(stderr, "unknown arg: %s\n", k.c_str());
+            return false;
+        }
     }
     if (a.model.empty()) {
         std::fprintf(stderr, "error: --model is required\n\n");
@@ -75,7 +79,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     return true;
 }
 
-}  // namespace
+}   // namespace
 
 int main(int argc, char** argv) {
     Args a;
@@ -106,21 +110,19 @@ int main(int argc, char** argv) {
             server::Result r = fut.get();
             std::printf("\n--- done ---\n");
             if (!r.ok) std::fprintf(stderr, "generation error: %s\n", r.error.c_str());
-            std::printf("prompt tokens: %zu | gen tokens: %zu\n",
-                        r.metrics.prompt_tokens, r.metrics.gen_tokens);
+            std::printf("prompt tokens: %zu | gen tokens: %zu\n", r.metrics.prompt_tokens,
+                        r.metrics.gen_tokens);
             std::printf("TTFT: %.1f ms | ITL mean: %.2f ms/tok | throughput: %.1f tok/s\n",
-                        r.metrics.ttft_ms(), r.metrics.itl_mean_ms(),
-                        r.metrics.tokens_per_sec());
+                        r.metrics.ttft_ms(), r.metrics.itl_mean_ms(), r.metrics.tokens_per_sec());
         } else {
             // ---- Milestone 2: fire N concurrent requests, then aggregate ----
-            std::printf("Firing %d concurrent requests across %d worker(s)...\n",
-                        a.requests, a.n_workers);
+            std::printf("Firing %d concurrent requests across %d worker(s)...\n", a.requests, a.n_workers);
             std::vector<std::future<server::Result>> futs;
             futs.reserve(static_cast<std::size_t>(a.requests));
 
             auto wall_start = metrics::Clock::now();
             for (int i = 0; i < a.requests; ++i)
-                futs.push_back(srv.submit(a.prompt));  // no-op token callback
+                futs.push_back(srv.submit(a.prompt));   // no-op token callback
 
             std::vector<metrics::RequestMetrics> all;
             all.reserve(static_cast<std::size_t>(a.requests));
@@ -131,8 +133,7 @@ int main(int argc, char** argv) {
             }
             auto wall_end = metrics::Clock::now();
 
-            metrics::AggregateStats::from(all, metrics::ms_between(wall_start, wall_end))
-                .print();
+            metrics::AggregateStats::from(all, metrics::ms_between(wall_start, wall_end)).print();
         }
 
         srv.shutdown();

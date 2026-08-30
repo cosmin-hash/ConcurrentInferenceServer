@@ -44,7 +44,7 @@ public:
     std::optional<T> pop() {
         std::unique_lock<std::mutex> lock(mtx_);
         not_empty_.wait(lock, [&] { return closed_ || !queue_.empty(); });
-        if (queue_.empty()) return std::nullopt;  // closed and drained
+        if (queue_.empty()) return std::nullopt;   // closed and drained
         T item = std::move(queue_.front());
         queue_.pop_front();
         lock.unlock();
