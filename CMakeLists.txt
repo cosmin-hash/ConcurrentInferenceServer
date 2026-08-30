@@ -22,6 +22,35 @@ else()
   add_compile_options(-Wall -Wextra)
 endif()
 
+# --- Shared warning configuration (see STANDARD.md) -------------------------
+# NOTE: the global add_compile_options() above is intentionally left in place.
+# /Zc:char8_t- must reach the vendored llama.cpp sources (its pinned tag uses
+# u8"..." literals that MSVC treats as char8_t[] under C++20), so it cannot be
+# scoped to our own target. This INTERFACE target adds only the extra warnings
+# we want on OUR code, plus the -Werror toggle, without touching llama.cpp.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+option(${PROJECT_NAME}_WERROR "Treat compiler warnings as errors" OFF)
+
+add_library(project_warnings INTERFACE)
+if(MSVC)
+    if(${PROJECT_NAME}_WERROR)
+        target_compile_options(project_warnings INTERFACE $<$<COMPILE_LANGUAGE:CXX>:/WX>)
+    endif()
+else()
+    target_compile_options(project_warnings INTERFACE
+        $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>
+        $<$<COMPILE_LANGUAGE:CXX>:-Woverloaded-virtual>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wnull-dereference>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wformat=2>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wcast-align>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wunused>)
+    if(${PROJECT_NAME}_WERROR)
+        target_compile_options(project_warnings INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-Werror>)
+    endif()
+endif()
+# ---------------------------------------------------------------------------
+
 include(FetchContent)
 
 # ---------------------------------------------------------------------------
@@ -62,3 +91,5 @@ if(WIN32)
       $<TARGET_RUNTIME_DLLS:inference_server> $<TARGET_FILE_DIR:inference_server>
     COMMAND_EXPAND_LISTS)
 endif()
+
+target_link_libraries(inference_server PRIVATE project_warnings)

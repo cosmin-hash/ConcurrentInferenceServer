@@ -1,0 +1,5 @@
+# Reformat-only commits. Skip them in blame:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Apply clang-format across the tree (formatting only)
+2be695dffd6c22c1c7307bb1d6458a0b26b81bf0
